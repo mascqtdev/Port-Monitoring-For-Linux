@@ -11,17 +11,14 @@
 PortMonitor::PortMonitor(int numberOfProtocol) : m_NumberOfProtocol(numberOfProtocol) {}
 PortMonitor::~PortMonitor() = default;
 
-// تبدیل آدرس‌های هگزادسیمال لینوکس به آی‌پي و پورت خوانا
 std::string PortMonitor::HexToIPAndPort(const std::string& hexStr, int& port) {
     std::string ipHex = hexStr.substr(0, 8);
     std::string portHex = hexStr.substr(9);
 
-    // تبدیل پورت از هگز به عدد
     std::stringstream ssPort;
     ssPort << std::hex << portHex;
     ssPort >> port;
 
-    // تبدیل آی‌پي (لینوکس آی‌پي را به صورت Little Endian ذخیره می‌کند)
     unsigned int ipValue;
     std::stringstream ssIp;
     ssIp << std::hex << ipHex;
@@ -35,8 +32,6 @@ std::string PortMonitor::HexToIPAndPort(const std::string& hexStr, int& port) {
     return std::to_string(ip1) + "." + std::to_string(ip2) + "." + std::to_string(ip3) + "." + std::to_string(ip4);
 }
 
-// ساخت یک مپ از Inode شبکه به مشخصات پروسس
-// لینوکس اتصالات شبکه را از طریق شناسه عددی به نام Inode به پروسس‌ها وصل می‌کند
 std::map<std::string, std::pair<std::string, std::string>> PortMonitor::BuildInodeMap() {
     std::map<std::string, std::pair<std::string, std::string>> inodeMap;
     DIR* procDir = opendir("/proc");
@@ -44,14 +39,12 @@ std::map<std::string, std::pair<std::string, std::string>> PortMonitor::BuildIno
 
     struct dirent* entry;
     while ((entry = readdir(procDir))) {
-        // فقط پوشه‌هایی که نامشان عدد است (PIDها)
         if (entry->d_type == DT_DIR && isdigit(entry->d_name[0])) {
             std::string pid = entry->d_name;
             std::string fdDirPath = "/proc/" + pid + "/fd";
             DIR* fdDir = opendir(fdDirPath.c_str());
             if (!fdDir) continue;
 
-            // پیدا کردن صاحب فرآیند (Username)
             struct stat statBuf;
             std::string commPath = "/proc/" + pid + "/comm";
             std::ifstream commFile(commPath);
@@ -62,7 +55,6 @@ std::map<std::string, std::pair<std::string, std::string>> PortMonitor::BuildIno
                 struct passwd* pw = getpwuid(statBuf.st_uid);
                 std::string username = pw ? pw->pw_name : "unknown";
 
-                // چرخیدن در داخل دسکریپتورهای فایل (fd) برای پیدا کردن سوکت‌ها
                 struct dirent* fdEntry;
                 while ((fdEntry = readdir(fdDir))) {
                     if (fdEntry->d_name[0] == '.') continue;
@@ -72,7 +64,6 @@ std::map<std::string, std::pair<std::string, std::string>> PortMonitor::BuildIno
                     if (len != -1) {
                         linkVal[len] = '\0';
                         std::string linkStr(linkVal);
-                        // اگر لینک به یک سوکت اشاره می‌کرد: socket:[12345]
                         if (linkStr.find("socket:[") == 0) {
                             std::string inode = linkStr.substr(8, linkStr.length() - 9);
                             inodeMap[inode] = std::make_pair(procName + " (PID: " + pid + ")", username);
@@ -92,7 +83,7 @@ void PortMonitor::ParseNetFile(const std::string& filepath, const std::string& p
     if (!file.is_open()) return;
 
     std::string line;
-    std::getline(file, line); // خط اول هدر است، آن را رد می‌کنیم
+    std::getline(file, line); 
 
     while (std::getline(file, line)) {
         std::stringstream ss(line);

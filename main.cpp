@@ -11,7 +11,6 @@ int main() {
     if (userChoose < 1 || userChoose > 3) return 1;
 
     while (true) {
-        // پاک کردن صفحه کنسول در لینوکس
         std::cout << "\033[2J\033[1;1H" << std::flush;
         std::cout << "Linux Real-time Port Monitoring... [Ctrl+C to Exit]\n\n";
 
